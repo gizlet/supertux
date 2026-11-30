@@ -4,6 +4,7 @@ set -eu
 out=$1
 mkdir source install
 tar -xzf /in/source.tar.gz -C source --strip-components=1
+patch -d source -p1 < /in/handheld.patch
 
 cmake -S source -B build \
     -DCMAKE_BUILD_TYPE=Release \

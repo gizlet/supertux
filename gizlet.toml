@@ -1,6 +1,6 @@
 id = "io.gizlet.supertux"
 name = "SuperTux"
-version = "0.7.0.1"
+version = "0.7.0.2"
 kind = "app"
 category = "game"
 subcategories = ["platformer"]
@@ -44,8 +44,8 @@ actions = { zh-CN = "奔跑或使用能力" }
 
 [[controls]]
 button = "start"
-action = "Pause"
-actions = { zh-CN = "暂停" }
+action = "Pause or skip a cutscene"
+actions = { zh-CN = "暂停或跳过剧情" }
 
 [[controls]]
 button = "select"

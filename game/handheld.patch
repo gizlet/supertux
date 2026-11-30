@@ -1,0 +1,60 @@
+--- a/src/video/viewport.cpp
++++ b/src/video/viewport.cpp
+@@ -18,5 +18,6 @@
+
+ #include <algorithm>
++#include <cstdlib>
+
+ #include "config.h"
+
+@@ -181,12 +182,17 @@
+   }
+
+   // calculate the viewport
++  float magnification = g_config->magnification;
++  if (target_size == Size(640, 480) && std::getenv("GIZLET_HANDHELD"))
++  {
++    magnification = magnification > 0.f ? std::min(magnification, 0.625f) : 0.625f;
++  }
+   Rect viewport;
+   Vector scale(0.0f, 0.0f);
+   calculate_viewport(s_min_size, s_max_size,
+                      target_size,
+                      pixel_aspect_ratio,
+-                     g_config->magnification,
++                     magnification,
+                      scale, viewport);
+
+   return Viewport(viewport, scale);
+--- a/src/supertux/sector.cpp
++++ b/src/supertux/sector.cpp
+@@ -18,6 +18,7 @@
+ #include "supertux/sector.hpp"
+
+ #include <algorithm>
++#include <cstdlib>
+
+ #include <physfs.h>
+ #include <simplesquirrel/class.hpp>
+@@ -516,7 +517,8 @@
+   if (m_level.m_is_in_cutscene && !m_level.m_skip_cutscene)
+   {
+     context.color().draw_text(Resources::normal_font,
+-                              _("Press escape to skip"),
++                              std::getenv("GIZLET_HANDHELD") ? _("Press START to skip") :
++                              _("Press escape to skip"),
+                               Vector(32.f, 32.f),
+                               ALIGN_LEFT,
+                               LAYER_OBJECTS + 1000,
+--- a/data/locale/zh_CN.po
++++ b/data/locale/zh_CN.po
+@@ -5390,6 +5390,9 @@
+ msgid "Press escape to skip"
+ msgstr "按 Esc 跳过"
+
++msgid "Press START to skip"
++msgstr "按 START 跳过"
++
+ #: src/supertux/statistics.cpp:68
+ msgid "Enable Coins Statistic"
+ msgstr "启用金币统计"
