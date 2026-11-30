@@ -1,0 +1,26 @@
+{
+ "snapshot": "20261120T000000Z",
+ "suite": "bookworm",
+ "architecture": "arm64",
+ "required": false,
+ "packages": [
+  "ca-certificates",
+  "libasound2",
+  "libcurl4",
+  "libdrm2",
+  "libegl1",
+  "libegl-mesa0",
+  "libfmt9",
+  "libgbm1",
+  "libgles2",
+  "libgl1-mesa-dri",
+  "libopenal1",
+  "libphysfs1",
+  "libraqm0",
+  "libsdl2-2.0-0",
+  "libsdl2-image-2.0-0",
+  "libstdc++6",
+  "libudev1",
+  "libvorbisfile3"
+ ]
+}

@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+app_dir=$1
+root=$2
+save_dir=$3
+mount -t squashfs -o loop,ro,nodev,nosuid "$app_dir/runtime.sqfs" "$root"
+mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
+mount -t tmpfs -o nosuid,mode=0755 tmpfs "$root/dev"
+mount -t tmpfs -o nosuid,nodev,mode=1777 tmpfs "$root/tmp"
+mount -t tmpfs -o nosuid,nodev,mode=0755 tmpfs "$root/run"
+mount --bind /sys "$root/sys"
+mount -o remount,bind,ro,nosuid,nodev,noexec "$root/sys"
+
+for device in null zero random urandom tty; do
+    touch "$root/dev/$device"
+    mount --bind "/dev/$device" "$root/dev/$device"
+done
+mkdir -m 1777 "$root/dev/shm"
+ln -s /proc/self/fd "$root/dev/fd"
+for path in /dev/dri /dev/input /dev/snd /run/udev; do
+    [ -d "$path" ] || continue
+    mkdir -p "$root$path"
+    mount --bind "$path" "$root$path"
+    mount -o remount,bind,ro,nosuid,noexec "$root$path"
+done
+for path in /etc/asound.conf /etc/resolv.conf; do
+    [ ! -f "$path" ] || mount --bind "$path" "$root$path"
+done
+mount --bind "$save_dir" "$root/save"
+
+locale=en_US.UTF-8
+case ${GIZLET_LANG:-en} in zh*) locale=zh_CN.UTF-8 ;; esac
+confirm=b1 back=b0
+if [ "${GIZLET_SWAP_AB:-0}" = 1 ]; then confirm=b0 back=b1; fi
+gamepad="19000000010000008811000088010000,r36s_Gamepad,a:$confirm,b:$back,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
+
+exec env -i HOME=/save PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 LANGUAGE="$locale" \
+    XDG_RUNTIME_DIR=/tmp SDL_VIDEODRIVER=kmsdrm ALSOFT_DRIVERS=alsa \
+    SDL_GAMECONTROLLERCONFIG="$gamepad" \
+    chroot "$root" /usr/games/supertux2 --datadir /usr/share/games/supertux2 \
+    --userdir /save --renderer sdl --fullscreen --geometry 640x480 --aspect 4:3

@@ -1,0 +1,31 @@
+{
+ "snapshot": "20261120T000000Z",
+ "suite": "bookworm",
+ "architecture": "arm64",
+ "packages": [
+  "cmake",
+  "busybox-static",
+  "g++",
+  "libcurl4-openssl-dev",
+  "libfmt-dev",
+  "libfreetype-dev",
+  "libglm-dev",
+  "libogg-dev",
+  "libopenal-dev",
+  "libphysfs-dev",
+  "libpng-dev",
+  "libraqm-dev",
+  "libsdl2-dev",
+  "libsdl2-image-dev",
+  "libvorbis-dev",
+  "make",
+  "pkgconf",
+  "squashfs-tools",
+  "xz-utils"
+ ],
+ "prefer": {
+  "awk": "mawk",
+  "pkg-config": "pkgconf"
+ },
+ "exclude": []
+}

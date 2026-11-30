@@ -1,0 +1,21 @@
+module(name = "gizlet_supertux")
+
+bazel_dep(name = "gizlet_os", version = "0.0.0")
+bazel_dep(name = "rules_rust", version = "0.75.0")
+archive_override(
+    module_name = "gizlet_os",
+    integrity = "sha256-L5R/Dhd0u78D+BwEm1GzweTxRblZOQ5O5SK9Te0QlO8=",
+    strip_prefix = "os-dc5a20ec70941a9db48dbd663ee16eed3173c1c1",
+    urls = ["https://github.com/gizlet/os/archive/dc5a20ec70941a9db48dbd663ee16eed3173c1c1.tar.gz"],
+)
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(edition = "2024", versions = ["1.100.0"])
+use_repo(rust, "rust_toolchains")
+register_toolchains("@rust_toolchains//:all")
+
+upstream = use_extension("//game:upstream.bzl", "supertux")
+use_repo(upstream, "supertux")
+
+debian = use_extension("//game:debian.bzl", "debian")
+use_repo(debian, "bookworm", "runtime")

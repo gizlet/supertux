@@ -1,0 +1,68 @@
+id = "io.gizlet.supertux"
+name = "SuperTux"
+version = "0.7.0.1"
+kind = "app"
+category = "game"
+subcategories = ["platformer"]
+description = "Run, jump and slide through icy caves and forest trails in this open-source 2D platformer."
+color = "#574FA9"
+license = "GPL-3.0-or-later"
+runtime = 1
+icon = "store/icon.png"
+cover = "store/cover.png"
+screenshots = ["store/ice.png", "store/forest.png", "store/cave.png"]
+
+[descriptions]
+zh-CN = "和企鹅塔克斯一起跑跳滑行，穿越冰窟和森林。这是一款开源的横版平台跳跃游戏。"
+
+[links]
+website = "https://www.supertux.org/"
+
+[about]
+en = "store/about.en.md"
+zh-CN = "store/about.zh-CN.md"
+
+[[controls]]
+button = "dpad"
+action = "Move and navigate menus"
+actions = { zh-CN = "移动和浏览菜单" }
+
+[[controls]]
+button = "a"
+action = "Jump or confirm"
+actions = { zh-CN = "跳跃或确认" }
+
+[[controls]]
+button = "b"
+action = "Go back"
+actions = { zh-CN = "返回" }
+
+[[controls]]
+button = "y"
+action = "Run or use a power-up"
+actions = { zh-CN = "奔跑或使用能力" }
+
+[[controls]]
+button = "start"
+action = "Pause"
+actions = { zh-CN = "暂停" }
+
+[[controls]]
+button = "select"
+action = "Use the stored item"
+actions = { zh-CN = "使用储存的道具" }
+
+[[controls]]
+button = "l"
+action = "Look left"
+actions = { zh-CN = "向左看" }
+
+[[controls]]
+button = "r"
+action = "Look right"
+actions = { zh-CN = "向右看" }
+
+[[packages]]
+target = "aarch64-unknown-linux-gnu"
+tier = "lite"
+entry = "bin/launch"

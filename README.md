@@ -1,0 +1,38 @@
+# SuperTux for Gizlet OS
+
+SuperTux v0.7.0.1 is packaged for the Gizlet OS R36S. Bazel pins the official
+source archive and Debian packages by checksum. The build calls upstream CMake
+and keeps the game's code, levels and artwork intact.
+
+Open SuperTux on the Gizlet Store or install the ARM64 `.gzl` using
+`gizlet install FILE.gzl`. Controls are listed in `gizlet.toml`. The launcher
+uses SDL KMS/DRM at 640×480. Progress and settings are kept in the current
+Gizlet profile's save directory.
+
+## Build and test
+
+Use Bazel 9.3.3 and Python 3.11 or newer. Gizlet OS's build rules support
+Apple Silicon and ARM64 Linux. On Linux install `build-essential`,
+`squashfs-tools`, and `uidmap`, and enable user namespaces.
+
+```sh
+./scripts/dev.sh build
+./scripts/dev.sh test
+./scripts/dev.sh package
+```
+
+`build` makes the upstream install archive. `test` also builds the runtime
+and checks that the bundled binary loads its data. `package` writes the
+installable archive to `dist/`.
+
+`run` works on ARM64 Linux after installing the required development
+libraries and uses the display session of that machine. The `.gzl` is
+specific to Gizlet OS because its launcher mounts a Linux runtime and
+uses DRM and ALSA. For Windows and macOS, use SuperTux's upstream builds.
+
+## Sources
+
+Each release includes the original upstream source archive and the exact
+Debian source archives used for the bundled runtime. The tagged repository
+contains the port's build instructions and launcher. The package retains
+upstream credits and license documentation, and Debian copyright notices.
