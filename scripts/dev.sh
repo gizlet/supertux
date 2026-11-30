@@ -8,13 +8,13 @@ target=aarch64-unknown-linux-gnu
 
 case ${1:-} in
     build) bazel build //game:supertux ;;
-    test) bazel build //game:runtime //game:launch ;;
+    test) bazel build //game:runtime //game:launcher ;;
     package)
         if [ "$#" -gt 2 ] || [ "${2:-$target}" != "$target" ]; then
             echo "This project packages $target." >&2
             exit 2
         fi
-        bazel build //game:runtime //game:launch
+        bazel build //game:runtime //game:launcher
         mkdir -p "$dist"
         staging=$(mktemp -d)
         trap 'rm -rf "$staging"' EXIT
