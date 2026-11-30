@@ -51,7 +51,7 @@ confirm=b1 back=b0
 if [ "${GIZLET_SWAP_AB:-0}" = 1 ]; then confirm=b0 back=b1; fi
 gamepad="19000000010000008811000088010000,r36s_Gamepad,a:$confirm,b:$back,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
 
-exec env -i HOME=/save PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 LANGUAGE="$locale" GIZLET_HANDHELD=1 \
+exec env -i HOME=/save PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 LC_MESSAGES="$locale" GIZLET_HANDHELD=1 \
     XDG_RUNTIME_DIR=/tmp SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 ALSOFT_DRIVERS=alsa \
     __EGL_VENDOR_LIBRARY_DIRS="$runtime_mount/share/glvnd/egl_vendor.d" \
     LIBGL_DRIVERS_PATH="$runtime_mount/lib/dri" GBM_BACKENDS_PATH="$runtime_mount/lib/gbm" \
