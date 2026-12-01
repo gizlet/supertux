@@ -19,6 +19,7 @@
   "libsdl2-image-dev",
   "libvorbis-dev",
   "make",
+  "patch",
   "pkgconf",
   "squashfs-tools",
   "xz-utils"

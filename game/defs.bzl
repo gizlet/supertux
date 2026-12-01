@@ -7,7 +7,11 @@ def _supertux_package_impl(ctx):
     krun_action(
         ctx,
         root_disk = ctx.file.root,
-        inputs = {ctx.file._script: "build.sh", ctx.file.source: "source.tar.gz"},
+        inputs = {
+            ctx.file._script: "build.sh",
+            ctx.file._patch: "handheld.patch",
+            ctx.file.source: "source.tar.gz",
+        },
         outputs = [out],
         command = ["/bin/sh", "/in/build.sh", out.basename],
         env = _ENV,
@@ -25,6 +29,7 @@ supertux_package = rule(
         "root": attr.label(mandatory = True, allow_single_file = True, cfg = "exec"),
         "source": attr.label(mandatory = True, allow_single_file = True),
         "_script": attr.label(default = ":build.sh", allow_single_file = True),
+        "_patch": attr.label(default = ":handheld.patch", allow_single_file = True),
     },
 )
 

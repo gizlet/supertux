@@ -1,13 +1,15 @@
 # SuperTux for Gizlet OS
 
 SuperTux v0.7.0.1 is packaged for the Gizlet OS R36S. Bazel pins the official
-source archive and Debian packages by checksum. The build calls upstream CMake
-and keeps the game's code, levels and artwork intact.
+source archive and Debian packages by checksum. The build applies the
+[handheld patch](game/handheld.patch) and calls upstream CMake.
 
 Open SuperTux on the Gizlet Store or install the ARM64 `.gzl` using
 `gizlet install FILE.gzl`. Controls are listed in `gizlet.toml`. The launcher
-uses SDL KMS/DRM at 640×480. Progress and settings are kept in the current
-Gizlet profile's save directory.
+uses SDL KMS/DRM and OpenGL ES at 640×480 with the active Gizlet runtime 1
+graphics libraries. The handheld uses a wider game view to keep scripted
+action visible. Press START to pause or skip a cutscene. Progress and settings
+are kept in the current Gizlet profile's save directory.
 
 ## Build and test
 

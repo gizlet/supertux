@@ -2417,6 +2417,13 @@
    "version": "1:4.13+dfsg1-1+deb12u2"
   },
   {
+   "name": "patch",
+   "path": "pool/main/p/patch/patch_2.7.6-7_arm64.deb",
+   "sha256": "11e5e56f3cb4b306c9589bb37f9c701bf23bb37c410bac12e6a50d6461e71bd6",
+   "size": 120712,
+   "version": "2.7.6-7"
+  },
+  {
    "name": "perl",
    "path": "pool/main/p/perl/perl_5.36.0-7+deb12u3_arm64.deb",
    "sha256": "a11f259b6768c8eae0d8d2b1127621ff60dfbce7ae4f6cfc5e55e10a7cb15be4",
