@@ -26,6 +26,7 @@ case ${1:-} in
         install -m 755 bazel-bin/game/launch app/launch.sh app/session app/input.sh "$staging/bin"
         install -m 644 bazel-bin/game/runtime.sqfs "$staging/runtime.sqfs"
         install -m 644 store/icon.png "$staging/store/icon.png"
+        install -m 644 LICENSE NOTICE.md "$staging/"
         "$python" scripts/manifest.py "$staging/manifest.json"
         "$python" scripts/pack.py "$staging" "$dist"
         ;;
