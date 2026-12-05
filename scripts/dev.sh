@@ -8,7 +8,11 @@ target=aarch64-unknown-linux-gnu
 
 case ${1:-} in
     build) bazel build //game:supertux ;;
-    test) bazel build //game:runtime //game:launcher ;;
+    test)
+        sh -n app/launch.sh app/session app/input.sh app/input_test.sh
+        sh app/input_test.sh
+        bazel build //game:runtime //game:launcher
+        ;;
     package)
         if [ "$#" -gt 2 ] || [ "${2:-$target}" != "$target" ]; then
             echo "This project packages $target." >&2
@@ -19,7 +23,7 @@ case ${1:-} in
         staging=$(mktemp -d)
         trap 'rm -rf "$staging"' EXIT
         mkdir -p "$staging/bin" "$staging/store"
-        install -m 755 bazel-bin/game/launch app/launch.sh app/session "$staging/bin"
+        install -m 755 bazel-bin/game/launch app/launch.sh app/session app/input.sh "$staging/bin"
         install -m 644 bazel-bin/game/runtime.sqfs "$staging/runtime.sqfs"
         install -m 644 store/icon.png "$staging/store/icon.png"
         "$python" scripts/manifest.py "$staging/manifest.json"
