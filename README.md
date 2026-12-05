@@ -5,11 +5,14 @@ source archive and Debian packages by checksum. The build applies the
 [handheld patch](game/handheld.patch) and calls upstream CMake.
 
 Open SuperTux on the Gizlet Store or install the ARM64 `.gzl` using
-`gizlet install FILE.gzl`. Controls are listed in `gizlet.toml`. The launcher
-uses SDL KMS/DRM and OpenGL ES at 640×480 with the active Gizlet runtime 1
-graphics libraries. The handheld uses a wider game view to keep scripted
-action visible. Press START to pause or skip a cutscene. Progress and settings
-are kept in the current Gizlet profile's save directory.
+`gizlet install FILE.gzl`. Controls are listed in `gizlet.toml` and resolved at
+launch through `/usr/bin/gizlet input resolve --sh`, generating both
+`SDL_GAMECONTROLLERCONFIG` and SuperTux's keyboard bindings from the active
+Gizlet input configuration. The launcher uses SDL KMS/DRM and OpenGL ES at
+640×480 with the active Gizlet runtime 1 graphics libraries. The handheld uses a
+wider game view to keep scripted action visible. Press START to pause or skip a
+cutscene. Progress and settings are kept in the current Gizlet profile's save
+directory.
 
 ## Build and test
 
@@ -23,9 +26,9 @@ Apple Silicon and ARM64 Linux. On Linux install `build-essential`,
 ./scripts/dev.sh package
 ```
 
-`build` makes the upstream install archive. `test` also builds the runtime
-and checks that the bundled binary loads its data. `package` writes the
-installable archive to `dist/`.
+`build` makes the upstream install archive. `test` checks the launcher scripts
+and input-mapping tests, builds the runtime, and checks that the bundled binary
+loads its data. `package` writes the installable archive to `dist/`.
 
 `run` works on ARM64 Linux after installing the required development
 libraries and uses the display session of that machine. The `.gzl` is

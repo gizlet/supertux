@@ -45,11 +45,21 @@ for path in /etc/asound.conf /etc/resolv.conf; do
 done
 mount --bind "$save_dir" "$root/save"
 
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 locale=en_US.UTF-8
 case ${GIZLET_LANG:-en} in zh*) locale=zh_CN.UTF-8 ;; esac
-confirm=b1 back=b0
-if [ "${GIZLET_SWAP_AB:-0}" = 1 ]; then confirm=b0 back=b1; fi
-gamepad="19000000010000008811000088010000,r36s_Gamepad,a:$confirm,b:$back,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
+gizlet_cli=/usr/bin/gizlet
+if [ ! -x "$gizlet_cli" ]; then
+    gizlet_cli=$(command -v gizlet 2>/dev/null || true)
+fi
+resolved_input=
+if [ -n "$gizlet_cli" ] && [ -x "$gizlet_cli" ]; then
+    if out=$("$gizlet_cli" input resolve --sh 2>/dev/null); then
+        resolved_input=$out
+    fi
+fi
+gamepad=$(printf '%s\n' "$resolved_input" | /bin/sh "$script_dir/input.sh" gamepad)
+printf '%s\n' "$resolved_input" | /bin/sh "$script_dir/input.sh" keyboard "$save_dir/config"
 
 exec env -i HOME=/save PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 LC_MESSAGES="$locale" GIZLET_HANDHELD=1 \
     XDG_RUNTIME_DIR=/tmp SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 ALSOFT_DRIVERS=alsa \

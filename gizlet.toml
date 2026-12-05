@@ -1,6 +1,6 @@
 id = "io.gizlet.supertux"
 name = "SuperTux"
-version = "0.7.0.2"
+version = "0.7.0.3"
 kind = "app"
 category = "game"
 subcategories = ["platformer"]
