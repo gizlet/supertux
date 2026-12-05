@@ -35,7 +35,15 @@ libraries and uses the display session of that machine. The `.gzl` is
 specific to Gizlet OS because its launcher mounts a Linux runtime and
 uses DRM and ALSA. For Windows and macOS, use SuperTux's upstream builds.
 
-## Sources
+## Releases and sources
+
+Every push to `main` publishes `<version>-dev.<run number>` to the Store's dev
+channel. Push `v<version>` on a commit in `main` to publish the stable release.
+The version in `gizlet.toml` consists of the upstream series and the packaging
+revision. Pull requests and branch dispatches only build and test.
+
+The release's `NOTICE.md` identifies the source archives, credits and license
+files. `LICENSE` contains the port's GPL text.
 
 Each release includes the original upstream source archive and the exact
 Debian source archives used for the bundled runtime. The tagged repository
