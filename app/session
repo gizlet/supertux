@@ -1,9 +1,22 @@
 #!/bin/sh
+# Usage: session image|rootfs APP_DIR ROOT SAVE_DIR [SUPERTUX ARGS...]
+#
+# image:  root of the initial user namespace; loop-mounts APP_DIR/runtime.sqfs
+#         at the empty directory ROOT.
+# rootfs: root of an unprivileged user namespace with its own PID namespace;
+#         ROOT is the image Gizlet OS mounted (GIZLET_ROOTFS). Mounts copied
+#         from the host keep their ro/nosuid/nodev/noexec flags locked, and a
+#         mount with submounts can only be bound recursively.
+#
+# Both build the same tree and start the game in it. launch.sh passes the
+# output of `gizlet input resolve --sh` in SUPERTUX_INPUT.
 set -eu
 
-app_dir=$1
-root=$2
-save_dir=$3
+mode=$1
+app_dir=$2
+root=$3
+save_dir=$4
+shift 4
 runtime_dir=${GIZLET_RUNNING_RUNTIME:-}
 if [ -z "$runtime_dir" ]; then
     runner=$(readlink -e /run/gizlet-ota-runtime/bin/gizlet-run ||
@@ -16,17 +29,58 @@ if [ ! -x "$runtime_dir/lib/ld-linux-aarch64.so.1" ]; then
     exit 1
 fi
 
-mount -t squashfs -o loop,ro,nodev,nosuid "$app_dir/runtime.sqfs" "$root"
-mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
+bind_dir() {
+    if [ "$mode" = rootfs ]; then
+        mount --rbind "$1" "$2"
+    else
+        mount --bind "$1" "$2"
+    fi
+}
+
+# Makes the bind mount at $1 read-only with the flags in $2. In the user
+# namespace the bind is recursive, so this applies them to every submount it
+# brought along, with mount_setattr(2) (util-linux 2.39 or newer). That only
+# adds flags, so the ones the host mounts have, locked here, stay set.
+remount_ro() {
+    if [ "$mode" = rootfs ]; then
+        options=remount,bind,ro=recursive
+        for flag in $(printf '%s\n' "$2" | tr , ' '); do
+            options=$options,$flag=recursive
+        done
+        mount -o "$options" "$1"
+    else
+        mount -o "remount,bind,ro,$2" "$1"
+    fi
+}
+
+case $mode in
+    image)
+        mount -t squashfs -o loop,ro,nodev,nosuid "$app_dir/runtime.sqfs" "$root"
+        mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
+        ;;
+    rootfs)
+        # A mount of its own, so that the copied host mount stays untouched.
+        mount --rbind "$root" "$root"
+        # A fresh proc is refused while the host's proc has hidden submounts.
+        if ! mount -t proc -o nosuid,nodev,noexec proc "$root/proc" 2>/dev/null; then
+            echo 'SuperTux: a new proc was refused; binding the host /proc' >&2
+            mount --rbind /proc "$root/proc"
+        fi
+        ;;
+    *)
+        echo 'Usage: session image|rootfs APP_DIR ROOT SAVE_DIR [SUPERTUX ARGS...]' >&2
+        exit 2
+        ;;
+esac
 mount -t tmpfs -o nosuid,mode=0755 tmpfs "$root/dev"
 mount -t tmpfs -o nosuid,nodev,mode=1777 tmpfs "$root/tmp"
 mount -t tmpfs -o nosuid,nodev,mode=0755 tmpfs "$root/run"
 runtime_mount=/run/gizlet-runtime
 mkdir "$root$runtime_mount"
-mount --bind "$runtime_dir" "$root$runtime_mount"
-mount -o remount,bind,ro,nosuid,nodev "$root$runtime_mount"
-mount --bind /sys "$root/sys"
-mount -o remount,bind,ro,nosuid,nodev,noexec "$root/sys"
+bind_dir "$runtime_dir" "$root$runtime_mount"
+remount_ro "$root$runtime_mount" nosuid,nodev
+bind_dir /sys "$root/sys"
+remount_ro "$root/sys" nosuid,nodev,noexec
 
 for device in null zero random urandom tty; do
     touch "$root/dev/$device"
@@ -37,27 +91,18 @@ ln -s /proc/self/fd "$root/dev/fd"
 for path in /dev/dri /dev/input /dev/snd /run/udev; do
     [ -d "$path" ] || continue
     mkdir -p "$root$path"
-    mount --bind "$path" "$root$path"
-    mount -o remount,bind,ro,nosuid,noexec "$root$path"
+    bind_dir "$path" "$root$path"
+    remount_ro "$root$path" nosuid,noexec
 done
 for path in /etc/asound.conf /etc/resolv.conf; do
     [ ! -f "$path" ] || mount --bind "$path" "$root$path"
 done
-mount --bind "$save_dir" "$root/save"
+bind_dir "$save_dir" "$root/save"
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 locale=en_US.UTF-8
 case ${GIZLET_LANG:-en} in zh*) locale=zh_CN.UTF-8 ;; esac
-gizlet_cli=/usr/bin/gizlet
-if [ ! -x "$gizlet_cli" ]; then
-    gizlet_cli=$(command -v gizlet 2>/dev/null || true)
-fi
-resolved_input=
-if [ -n "$gizlet_cli" ] && [ -x "$gizlet_cli" ]; then
-    if out=$("$gizlet_cli" input resolve --sh 2>/dev/null); then
-        resolved_input=$out
-    fi
-fi
+resolved_input=${SUPERTUX_INPUT:-}
 gamepad=$(printf '%s\n' "$resolved_input" | /bin/sh "$script_dir/input.sh" gamepad)
 printf '%s\n' "$resolved_input" | /bin/sh "$script_dir/input.sh" keyboard "$save_dir/config"
 
@@ -69,4 +114,4 @@ exec env -i HOME=/save PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 LC_MESSAG
     chroot "$root" "$runtime_mount/lib/ld-linux-aarch64.so.1" \
     --library-path "$runtime_mount/lib:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu" \
     /usr/games/supertux2 --datadir /usr/share/games/supertux2 \
-    --userdir /save --renderer sdl --fullscreen --geometry 640x480 --aspect 4:3
+    --userdir /save --renderer sdl --fullscreen --geometry 640x480 --aspect 4:3 "$@"

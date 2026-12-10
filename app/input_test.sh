@@ -321,7 +321,9 @@ printf '%s\n' "$default_resolved" | sh "$input_sh" keyboard "$bad_cfg" 2>"$tmp/b
 assert_eq "unrecognized config preserved" 'not a supertux config' "$(cat "$bad_cfg")"
 assert_contains "unrecognized config warns" 'Warning:' "$tmp/bad.err"
 
-# 10. End-to-end app/session test with mock gizlet, mount, and env.
+# 10. End-to-end app/launch.sh + app/session test with mock gizlet, id,
+#     unshare, mktemp, mount and env, as root (the package mounts
+#     runtime.sqfs) and as a user with GIZLET_ROOTFS (user namespace).
 if [ ! -x /usr/bin/gizlet ]; then
     mock_bin="$tmp/mock-bin"
     mkdir -p "$mock_bin" "$tmp/runtime/lib"
@@ -333,6 +335,7 @@ EOF
 
     cat > "$mock_bin/mount" <<'EOF'
 #!/bin/sh
+printf '%s\n' "$*" >> "$TEST_MOUNT_OUT"
 exit 0
 EOF
     cat > "$mock_bin/env" <<'EOF'
@@ -351,7 +354,59 @@ if [ "${1:-}" = input ] && [ "${2:-}" = resolve ] && [ "${3:-}" = --sh ]; then
 fi
 exit 2
 EOF
-    chmod 755 "$mock_bin/mount" "$mock_bin/env" "$mock_bin/gizlet"
+    cat > "$mock_bin/id" <<'EOF'
+#!/bin/sh
+echo "$TEST_UID"
+EOF
+    cat > "$mock_bin/mktemp" <<'EOF'
+#!/bin/sh
+case $* in
+    "-d /run/gizlet-supertux.XXXXXX") echo "$TEST_ROOT" ;;
+    *) exec /usr/bin/mktemp "$@" ;;
+esac
+EOF
+    cat > "$mock_bin/unshare" <<'EOF'
+#!/bin/sh
+options=
+while [ "$1" != -- ]; do
+    options="$options $1"
+    shift
+done
+shift
+printf '%s\n' "${options# }" > "$TEST_UNSHARE_OUT"
+exec "$@"
+EOF
+    chmod 755 "$mock_bin/mount" "$mock_bin/env" "$mock_bin/gizlet" \
+        "$mock_bin/id" "$mock_bin/mktemp" "$mock_bin/unshare"
+
+    # Runs the launcher as user $1 with GIZLET_ROOTFS $2 (empty: unset).
+    run_launch() {
+        uid=$1
+        rootfs=$2
+        mkdir -p "$case_dir/app/bin" "$root_dir/dev" "$root_dir/proc" "$root_dir/tmp" "$root_dir/run" \
+            "$root_dir/sys" "$root_dir/save" "$root_dir/etc" "$save_dir"
+        cp "$app_dir/launch.sh" "$session_sh" "$input_sh" "$case_dir/app/bin/"
+        : > "$case_dir/mount.out"
+        # Pass GIZLET_SWAP_AB=1 to prove the launcher does not read it directly
+        # and strictly follows `gizlet input resolve --sh`.
+        if [ -n "$rootfs" ]; then
+            set -- /usr/bin/env GIZLET_ROOTFS="$rootfs"
+        else
+            set -- /usr/bin/env -u GIZLET_ROOTFS
+        fi
+        PATH="$mock_bin:$PATH" \
+        GIZLET_SWAP_AB=1 \
+        GIZLET_SAVE_DIR="$save_dir" \
+        GIZLET_RUNNING_RUNTIME="$tmp/runtime" \
+        TEST_UID="$uid" \
+        TEST_ROOT="$root_dir" \
+        TEST_GIZLET_OUT="$case_dir/gizlet.out" \
+        TEST_GIZLET_FAIL="$fail_cli" \
+        TEST_ENV_OUT="$case_dir/env.out" \
+        TEST_MOUNT_OUT="$case_dir/mount.out" \
+        TEST_UNSHARE_OUT="$case_dir/unshare.out" \
+            "$@" /bin/sh "$case_dir/app/bin/launch.sh"
+    }
 
     run_session_case() {
         case_name=$1
@@ -359,32 +414,66 @@ EOF
         fail_cli=$3
         expected_gp=$4
         expected_jump_key=$5
+        uid=$6
 
-        case_dir="$tmp/e2e-$case_name"
+        case_dir="$tmp/e2e-$case_name-$uid"
         root_dir="$case_dir/root"
         save_dir="$case_dir/save"
-        mkdir -p "$root_dir/dev" "$root_dir/proc" "$root_dir/tmp" "$root_dir/run" "$root_dir/sys" "$root_dir/save" "$root_dir/etc" "$save_dir"
+        mkdir -p "$case_dir"
         printf '%s\n' "$fixture" > "$case_dir/gizlet.out"
-
-        # Pass GIZLET_SWAP_AB=1 to prove app/session does not read it directly
-        # and strictly follows `gizlet input resolve --sh`.
-        PATH="$mock_bin:$PATH" \
-        GIZLET_SWAP_AB=1 \
-        GIZLET_RUNNING_RUNTIME="$tmp/runtime" \
-        TEST_GIZLET_OUT="$case_dir/gizlet.out" \
-        TEST_GIZLET_FAIL="$fail_cli" \
-        TEST_ENV_OUT="$case_dir/env.out" \
-            /bin/sh "$session_sh" "$case_dir/app" "$root_dir" "$save_dir"
+        rootfs=
+        [ "$uid" -eq 0 ] || rootfs=$root_dir
+        run_launch "$uid" "$rootfs"
 
         actual_gp=$(awk -F= '$1 == "SDL_GAMECONTROLLERCONFIG" { sub(/^[^=]*=/, ""); print; exit }' "$case_dir/env.out")
-        assert_eq "session $case_name gamepad" "$expected_gp" "$actual_gp"
-        assert_keymap_entry "session $case_name jump" "$expected_jump_key" "jump" "$save_dir/config"
+        assert_eq "session $case_name gamepad as $uid" "$expected_gp" "$actual_gp"
+        assert_keymap_entry "session $case_name jump as $uid" "$expected_jump_key" "jump" "$save_dir/config"
     }
 
-    run_session_case default "$default_resolved" 0 "$expected_default" 44
-    run_session_case swapped "$swapped_resolved" 0 "$expected_swapped" 44
-    run_session_case remapped "$remapped_resolved" 0 "$expected_remapped" 29
-    run_session_case fallback "" 1 "$expected_default" 44
+    for uid in 0 20000; do
+        run_session_case default "$default_resolved" 0 "$expected_default" 44 "$uid"
+        run_session_case swapped "$swapped_resolved" 0 "$expected_swapped" 44 "$uid"
+        run_session_case remapped "$remapped_resolved" 0 "$expected_remapped" 29 "$uid"
+        run_session_case fallback "" 1 "$expected_default" 44 "$uid"
+    done
+
+    # As root: today's private mount namespace, loop mount and plain binds.
+    case_dir="$tmp/e2e-default-0"
+    root_dir="$case_dir/root"
+    assert_eq "root unshare" '--mount --propagation private' "$(cat "$case_dir/unshare.out")"
+    assert_contains "root mounts the image" "-t squashfs -o loop,ro,nodev,nosuid $case_dir/app/runtime.sqfs $root_dir" "$case_dir/mount.out"
+    assert_contains "root mounts proc" "-t proc -o nosuid,nodev,noexec proc $root_dir/proc" "$case_dir/mount.out"
+    assert_contains "root binds /sys" "--bind /sys $root_dir/sys" "$case_dir/mount.out"
+    assert_contains "root keeps runtime flags" "-o remount,bind,ro,nosuid,nodev $root_dir/run/gizlet-runtime" "$case_dir/mount.out"
+    assert_not_contains "root does not bind recursively" '--rbind' "$case_dir/mount.out"
+
+    # Without root: a user namespace, GIZLET_ROOTFS bound recursively, and
+    # recursive remounts that only add flags to every submount.
+    case_dir="$tmp/e2e-default-20000"
+    root_dir="$case_dir/root"
+    assert_eq "user unshare" '--user --map-root-user --mount --propagation private --pid --fork --kill-child' \
+        "$(cat "$case_dir/unshare.out")"
+    assert_contains "user binds GIZLET_ROOTFS" "--rbind $root_dir $root_dir" "$case_dir/mount.out"
+    assert_not_contains "user does not loop-mount" 'squashfs' "$case_dir/mount.out"
+    assert_contains "user binds /sys recursively" "--rbind /sys $root_dir/sys" "$case_dir/mount.out"
+    assert_contains "user remounts /sys recursively" \
+        "-o remount,bind,ro=recursive,nosuid=recursive,nodev=recursive,noexec=recursive $root_dir/sys" "$case_dir/mount.out"
+    assert_contains "user remounts the runtime recursively" \
+        "-o remount,bind,ro=recursive,nosuid=recursive,nodev=recursive $root_dir/run/gizlet-runtime" "$case_dir/mount.out"
+    assert_contains "user binds the save directory" "--rbind $case_dir/save $root_dir/save" "$case_dir/mount.out"
+
+    # Without root and without GIZLET_ROOTFS: refused before any namespace.
+    case_dir="$tmp/e2e-refused"
+    root_dir="$case_dir/root"
+    save_dir="$case_dir/save"
+    fail_cli=0
+    mkdir -p "$case_dir"
+    printf '%s\n' "$default_resolved" > "$case_dir/gizlet.out"
+    if run_launch 20000 '' 2>"$case_dir/err"; then
+        fail "launcher starts without root or GIZLET_ROOTFS"
+    fi
+    assert_contains "refusal names GIZLET_ROOTFS" 'GIZLET_ROOTFS' "$case_dir/err"
+    [ ! -e "$case_dir/unshare.out" ] || fail "refused launcher entered a namespace"
 fi
 
 printf 'PASS: %d assertions passed\n' "$pass_count"
