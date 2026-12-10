@@ -56,17 +56,17 @@ case ${1:-} in
         env -i PATH="$path" GIZLET_ROOTFS="$rootfs" GIZLET_SAVE_DIR="$work/save/rootfs" \
             GIZLET_RUNNING_RUNTIME="$work/runtime" timeout 120 sh "$work/app/bin/launch.sh" --version \
             >"$work/rootfs.out"
-        grep -q SuperTux "$work/rootfs.out" || { cat "$work/rootfs.out" >&2; exit 1; }
+        grep -q "^supertux2 v" "$work/rootfs.out" || { cat "$work/rootfs.out" >&2; exit 1; }
         sudo env -i PATH="$path" GIZLET_SAVE_DIR="$work/save/image" GIZLET_RUNNING_RUNTIME="$work/runtime" \
             timeout 120 sh "$work/app/bin/launch.sh" --version >"$work/image.out"
-        grep -q SuperTux "$work/image.out" || { cat "$work/image.out" >&2; exit 1; }
+        grep -q "^supertux2 v" "$work/image.out" || { cat "$work/image.out" >&2; exit 1; }
         if env -i PATH="$path" GIZLET_SAVE_DIR="$work/save/refused" \
             sh "$work/app/bin/launch.sh" --version 2>"$work/refused.err"; then
             echo 'The launcher started without root or GIZLET_ROOTFS.' >&2
             exit 1
         fi
         grep -q GIZLET_ROOTFS "$work/refused.err"
-        echo "Smoke test passed: $(grep SuperTux "$work/rootfs.out" | head -n 1)"
+        echo "Smoke test passed: $(grep "^supertux2 v" "$work/rootfs.out" | head -n 1)"
         ;;
     run)
         shift
