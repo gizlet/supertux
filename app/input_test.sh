@@ -322,7 +322,7 @@ assert_eq "unrecognized config preserved" 'not a supertux config' "$(cat "$bad_c
 assert_contains "unrecognized config warns" 'Warning:' "$tmp/bad.err"
 
 # 10. End-to-end app/launch.sh + app/session test with mock gizlet, id,
-#     unshare, mktemp, mount, findmnt and env, as root (the package mounts
+#     unshare, mktemp, mount and env, as root (the package mounts
 #     runtime.sqfs) and as a user with GIZLET_ROOTFS (user namespace).
 if [ ! -x /usr/bin/gizlet ]; then
     mock_bin="$tmp/mock-bin"
@@ -337,10 +337,6 @@ EOF
 #!/bin/sh
 printf '%s\n' "$*" >> "$TEST_MOUNT_OUT"
 exit 0
-EOF
-    cat > "$mock_bin/findmnt" <<'EOF'
-#!/bin/sh
-echo rw,nosuid,nodev,relatime
 EOF
     cat > "$mock_bin/env" <<'EOF'
 #!/bin/sh
@@ -380,7 +376,7 @@ shift
 printf '%s\n' "${options# }" > "$TEST_UNSHARE_OUT"
 exec "$@"
 EOF
-    chmod 755 "$mock_bin/mount" "$mock_bin/findmnt" "$mock_bin/env" "$mock_bin/gizlet" \
+    chmod 755 "$mock_bin/mount" "$mock_bin/env" "$mock_bin/gizlet" \
         "$mock_bin/id" "$mock_bin/mktemp" "$mock_bin/unshare"
 
     # Runs the launcher as user $1 with GIZLET_ROOTFS $2 (empty: unset).
@@ -452,7 +448,7 @@ EOF
     assert_not_contains "root does not bind recursively" '--rbind' "$case_dir/mount.out"
 
     # Without root: a user namespace, GIZLET_ROOTFS bound recursively, and
-    # remounts that keep the source's locked flags (nodev from findmnt).
+    # recursive remounts that only add flags to every submount.
     case_dir="$tmp/e2e-default-20000"
     root_dir="$case_dir/root"
     assert_eq "user unshare" '--user --map-root-user --mount --propagation private --pid --fork --kill-child' \
@@ -460,8 +456,10 @@ EOF
     assert_contains "user binds GIZLET_ROOTFS" "--rbind $root_dir $root_dir" "$case_dir/mount.out"
     assert_not_contains "user does not loop-mount" 'squashfs' "$case_dir/mount.out"
     assert_contains "user binds /sys recursively" "--rbind /sys $root_dir/sys" "$case_dir/mount.out"
-    assert_contains "user keeps /sys flags" "-o remount,bind,ro,nosuid,nodev,noexec $root_dir/sys" "$case_dir/mount.out"
-    assert_contains "user keeps runtime flags" "-o remount,bind,ro,nosuid,nodev $root_dir/run/gizlet-runtime" "$case_dir/mount.out"
+    assert_contains "user remounts /sys recursively" \
+        "-o remount,bind,ro=recursive,nosuid=recursive,nodev=recursive,noexec=recursive $root_dir/sys" "$case_dir/mount.out"
+    assert_contains "user remounts the runtime recursively" \
+        "-o remount,bind,ro=recursive,nosuid=recursive,nodev=recursive $root_dir/run/gizlet-runtime" "$case_dir/mount.out"
     assert_contains "user binds the save directory" "--rbind $case_dir/save $root_dir/save" "$case_dir/mount.out"
 
     # Without root and without GIZLET_ROOTFS: refused before any namespace.

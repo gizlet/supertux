@@ -26,8 +26,10 @@ sound and udev nodes.
   starts the app and sets `GIZLET_ROOTFS` to that mount. The launcher builds
   the tree inside `unshare --user --map-root-user --mount --pid --fork`, as root
   of an unprivileged user namespace, and binds the mounted image instead of
-  mounting it. The game runs as the app's own user with the input, video,
-  render and audio groups it was started with.
+  mounting it. Host directories are bound recursively and made read-only
+  with all their submounts (`ro=recursive`, util-linux 2.39 or newer). The
+  game runs as the app's own user with the input, video, render and audio
+  groups it was started with.
 - **Gizlet OS that runs apps as root** sets no `GIZLET_ROOTFS`. The launcher
   loop-mounts `runtime.sqfs` itself in a private mount namespace, as before,
   and ignores the `rootfs` field the OS does not know.
