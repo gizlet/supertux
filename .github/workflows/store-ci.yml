@@ -57,6 +57,8 @@ jobs:
           cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - run: ./scripts/dev.sh test
       - run: ./scripts/dev.sh package
+      # Starts the package without root (GIZLET_ROOTFS) and as root.
+      - run: ./scripts/dev.sh smoke
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gizlet-packages
