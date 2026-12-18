@@ -446,6 +446,19 @@ EOF
     assert_contains "root binds /sys" "--bind /sys $root_dir/sys" "$case_dir/mount.out"
     assert_contains "root keeps runtime flags" "-o remount,bind,ro,nosuid,nodev $root_dir/run/gizlet-runtime" "$case_dir/mount.out"
     assert_not_contains "root does not bind recursively" '--rbind' "$case_dir/mount.out"
+    assert_contains "root sets ALSA_CONFIG_DIR" 'ALSA_CONFIG_DIR=/run/gizlet-runtime/share/alsa' "$case_dir/env.out"
+    assert_contains "root sets ALSA_CONFIG_PATH" 'ALSA_CONFIG_PATH=/run/gizlet-runtime/share/alsa/alsa.conf' "$case_dir/env.out"
+    assert_contains "root sets PIPEWIRE_RUNTIME_DIR" 'PIPEWIRE_RUNTIME_DIR=/run/pipewire' "$case_dir/env.out"
+    assert_contains "root sets PIPEWIRE_CONFIG_DIR" 'PIPEWIRE_CONFIG_DIR=/run/gizlet-runtime/share/pipewire' "$case_dir/env.out"
+    assert_contains "root sets PIPEWIRE_MODULE_DIR" 'PIPEWIRE_MODULE_DIR=/run/gizlet-runtime/lib/pipewire-0.3' "$case_dir/env.out"
+    assert_contains "root sets SPA_PLUGIN_DIR" 'SPA_PLUGIN_DIR=/run/gizlet-runtime/lib/spa-0.2' "$case_dir/env.out"
+    if [ -d /run/pipewire ]; then
+        assert_contains "root binds /run/pipewire" "--bind /run/pipewire $root_dir/run/pipewire" "$case_dir/mount.out"
+        assert_contains "root remounts /run/pipewire ro" \
+            "-o remount,bind,ro,nosuid,nodev,noexec $root_dir/run/pipewire" "$case_dir/mount.out"
+    else
+        assert_not_contains "root skips missing /run/pipewire" '/run/pipewire' "$case_dir/mount.out"
+    fi
 
     # Without root: a user namespace, GIZLET_ROOTFS bound recursively, and
     # recursive remounts that only add flags to every submount.
@@ -461,6 +474,19 @@ EOF
     assert_contains "user remounts the runtime recursively" \
         "-o remount,bind,ro=recursive,nosuid=recursive,nodev=recursive $root_dir/run/gizlet-runtime" "$case_dir/mount.out"
     assert_contains "user binds the save directory" "--rbind $case_dir/save $root_dir/save" "$case_dir/mount.out"
+    assert_contains "user sets ALSA_CONFIG_DIR" 'ALSA_CONFIG_DIR=/run/gizlet-runtime/share/alsa' "$case_dir/env.out"
+    assert_contains "user sets ALSA_CONFIG_PATH" 'ALSA_CONFIG_PATH=/run/gizlet-runtime/share/alsa/alsa.conf' "$case_dir/env.out"
+    assert_contains "user sets PIPEWIRE_RUNTIME_DIR" 'PIPEWIRE_RUNTIME_DIR=/run/pipewire' "$case_dir/env.out"
+    assert_contains "user sets PIPEWIRE_CONFIG_DIR" 'PIPEWIRE_CONFIG_DIR=/run/gizlet-runtime/share/pipewire' "$case_dir/env.out"
+    assert_contains "user sets PIPEWIRE_MODULE_DIR" 'PIPEWIRE_MODULE_DIR=/run/gizlet-runtime/lib/pipewire-0.3' "$case_dir/env.out"
+    assert_contains "user sets SPA_PLUGIN_DIR" 'SPA_PLUGIN_DIR=/run/gizlet-runtime/lib/spa-0.2' "$case_dir/env.out"
+    if [ -d /run/pipewire ]; then
+        assert_contains "user binds /run/pipewire recursively" "--rbind /run/pipewire $root_dir/run/pipewire" "$case_dir/mount.out"
+        assert_contains "user remounts /run/pipewire recursively" \
+            "-o remount,bind,ro=recursive,nosuid=recursive,nodev=recursive,noexec=recursive $root_dir/run/pipewire" "$case_dir/mount.out"
+    else
+        assert_not_contains "user skips missing /run/pipewire" '/run/pipewire' "$case_dir/mount.out"
+    fi
 
     # Without root and without GIZLET_ROOTFS: refused before any namespace.
     case_dir="$tmp/e2e-refused"

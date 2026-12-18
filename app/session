@@ -94,6 +94,11 @@ for path in /dev/dri /dev/input /dev/snd /run/udev; do
     bind_dir "$path" "$root$path"
     remount_ro "$root$path" nosuid,noexec
 done
+if [ -d /run/pipewire ]; then
+    mkdir -p "$root/run/pipewire"
+    bind_dir /run/pipewire "$root/run/pipewire"
+    remount_ro "$root/run/pipewire" nosuid,nodev,noexec
+fi
 for path in /etc/asound.conf /etc/resolv.conf; do
     [ ! -f "$path" ] || mount --bind "$path" "$root$path"
 done
@@ -108,6 +113,11 @@ printf '%s\n' "$resolved_input" | /bin/sh "$script_dir/input.sh" keyboard "$save
 
 exec env -i HOME=/save PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 LC_MESSAGES="$locale" GIZLET_HANDHELD=1 \
     XDG_RUNTIME_DIR=/tmp SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 ALSOFT_DRIVERS=alsa \
+    ALSA_CONFIG_DIR="$runtime_mount/share/alsa" ALSA_CONFIG_PATH="$runtime_mount/share/alsa/alsa.conf" \
+    PIPEWIRE_RUNTIME_DIR=/run/pipewire \
+    PIPEWIRE_CONFIG_DIR="$runtime_mount/share/pipewire" \
+    PIPEWIRE_MODULE_DIR="$runtime_mount/lib/pipewire-0.3" \
+    SPA_PLUGIN_DIR="$runtime_mount/lib/spa-0.2" \
     __EGL_VENDOR_LIBRARY_DIRS="$runtime_mount/share/glvnd/egl_vendor.d" \
     LIBGL_DRIVERS_PATH="$runtime_mount/lib/dri" GBM_BACKENDS_PATH="$runtime_mount/lib/gbm" \
     SDL_GAMECONTROLLERCONFIG="$gamepad" \
