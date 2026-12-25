@@ -14,7 +14,26 @@ case "$mode" in
         fi
         exec awk '
 BEGIN {
-    # R36S hardware evdev button numbering (BTN_* ascending order in SDL2):
+    # Canonical Gizlet OS Xbox 360 virtual gamepad (gizlet-inputd, 045e:028e v0x0110):
+    vpos["south"]          = "b0"
+    vpos["east"]           = "b1"
+    vpos["north"]          = "b2"
+    vpos["west"]           = "b3"
+    vpos["left_shoulder"]  = "b4"
+    vpos["right_shoulder"] = "b5"
+    vpos["left_trigger"]   = "a2"
+    vpos["right_trigger"]  = "a5"
+    vpos["back"]           = "b6"
+    vpos["start"]          = "b7"
+    vpos["guide"]          = "b8"
+    vpos["left_stick"]     = "b9"
+    vpos["right_stick"]    = "b10"
+    vpos["dpad_up"]        = "h0.1"
+    vpos["dpad_down"]      = "h0.4"
+    vpos["dpad_left"]      = "h0.8"
+    vpos["dpad_right"]     = "h0.2"
+
+    # Legacy R36S hardware evdev button numbering (fallback for pre-inputd OS):
     pos["south"]          = "b0"
     pos["east"]           = "b1"
     pos["north"]          = "b2"
@@ -60,7 +79,8 @@ BEGIN {
     }
 }
 END {
-    out = "19000000010000008811000088010000,r36s_Gamepad,"
+    vbody = ""
+    rbody = ""
     for (i = 1; i <= n; i++) {
         key = giz[i]
         raw = has[key] ? cfg[key] : def[i]
@@ -68,17 +88,25 @@ END {
         m = split(raw, parts, ",")
         for (j = 1; j <= m; j++) {
             p = parts[j]
+            if (p in vpos) {
+                ventry = sdl[i] ":" vpos[p]
+                if (!(ventry in vemitted)) {
+                    vemitted[ventry] = 1
+                    vbody = vbody ventry ","
+                }
+            }
             if (p in pos) {
                 entry = sdl[i] ":" pos[p]
                 if (!(entry in emitted)) {
                     emitted[entry] = 1
-                    out = out entry ","
+                    rbody = rbody entry ","
                 }
             }
         }
     }
-    out = out "leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
-    print out
+    print "030081b85e0400008e02000010010000,Microsoft X-Box 360 pad," vbody "leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
+    print "030000005e0400008e02000010010000,Microsoft X-Box 360 pad," vbody "leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
+    print "19000000010000008811000088010000,r36s_Gamepad," rbody "leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
 }
 '
         ;;

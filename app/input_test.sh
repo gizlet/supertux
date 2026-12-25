@@ -174,10 +174,16 @@ for script in "$app_dir/launch.sh" "$session_sh" "$input_sh"; do
     assert_not_contains "no GIZLET_SWAP_AB in $(basename "$script")" 'GIZLET_SWAP_AB' "$script"
 done
 
-# 2. Gamepad SDL_GAMECONTROLLERCONFIG generation.
-expected_default='19000000010000008811000088010000,r36s_Gamepad,a:b1,b:b0,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
-expected_swapped='19000000010000008811000088010000,r36s_Gamepad,a:b0,b:b1,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
-expected_remapped='19000000010000008811000088010000,r36s_Gamepad,a:b2,a:b1,b:b3,x:b7,start:b12,leftshoulder:b6,rightshoulder:b11,dpup:b14,dpdown:b13,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
+# 2. Gamepad SDL_GAMECONTROLLERCONFIG generation (canonical Xbox 360 + legacy r36s_Gamepad fallback).
+expected_default='030081b85e0400008e02000010010000,Microsoft X-Box 360 pad,a:b1,b:b0,x:b3,back:b6,start:b7,leftshoulder:b4,rightshoulder:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,
+030000005e0400008e02000010010000,Microsoft X-Box 360 pad,a:b1,b:b0,x:b3,back:b6,start:b7,leftshoulder:b4,rightshoulder:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,
+19000000010000008811000088010000,r36s_Gamepad,a:b1,b:b0,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
+expected_swapped='030081b85e0400008e02000010010000,Microsoft X-Box 360 pad,a:b0,b:b1,x:b3,back:b6,start:b7,leftshoulder:b4,rightshoulder:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,
+030000005e0400008e02000010010000,Microsoft X-Box 360 pad,a:b0,b:b1,x:b3,back:b6,start:b7,leftshoulder:b4,rightshoulder:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,
+19000000010000008811000088010000,r36s_Gamepad,a:b0,b:b1,x:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
+expected_remapped='030081b85e0400008e02000010010000,Microsoft X-Box 360 pad,a:b2,a:b1,b:b3,x:a5,start:b10,leftshoulder:a2,rightshoulder:b9,dpup:h0.4,dpdown:h0.1,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,
+030000005e0400008e02000010010000,Microsoft X-Box 360 pad,a:b2,a:b1,b:b3,x:a5,start:b10,leftshoulder:a2,rightshoulder:b9,dpup:h0.4,dpdown:h0.1,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,
+19000000010000008811000088010000,r36s_Gamepad,a:b2,a:b1,b:b3,x:b7,start:b12,leftshoulder:b6,rightshoulder:b11,dpup:b14,dpdown:b13,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
 
 actual=$(printf '%s\n' "$default_resolved" | sh "$input_sh" gamepad)
 assert_eq "gamepad default" "$expected_default" "$actual"
@@ -425,7 +431,7 @@ EOF
         [ "$uid" -eq 0 ] || rootfs=$root_dir
         run_launch "$uid" "$rootfs"
 
-        actual_gp=$(awk -F= '$1 == "SDL_GAMECONTROLLERCONFIG" { sub(/^[^=]*=/, ""); print; exit }' "$case_dir/env.out")
+        actual_gp=$(awk '/^SDL_GAMECONTROLLERCONFIG=/{sub(/^[^=]*=/, ""); p=1} p{if ($0 == "chroot") exit; print}' "$case_dir/env.out")
         assert_eq "session $case_name gamepad as $uid" "$expected_gp" "$actual_gp"
         assert_keymap_entry "session $case_name jump as $uid" "$expected_jump_key" "jump" "$save_dir/config"
     }
