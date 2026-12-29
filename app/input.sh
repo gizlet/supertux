@@ -1,6 +1,6 @@
 #!/bin/sh
 # Translates `gizlet input resolve --sh` output on stdin into:
-#   gamepad             -> prints an SDL_GAMECONTROLLERCONFIG line for r36s_Gamepad
+#   gamepad             -> prints SDL_GAMECONTROLLERCONFIG lines for canonical Xbox 360 pad
 #   keyboard CONFIG     -> updates or creates the SuperTux (keymap ...) block in CONFIG
 set -eu
 
@@ -14,11 +14,12 @@ case "$mode" in
         fi
         exec awk '
 BEGIN {
-    # Canonical Gizlet OS Xbox 360 virtual gamepad (gizlet-inputd, 045e:028e v0x0110):
+    # Canonical Gizlet OS Xbox 360 virtual gamepad (gizlet-inputd, 045e:028e v0x0110)
+    # real Linux xpad wire order: south=b0, east=b1, west=b2 (BTN_NORTH/BTN_X), north=b3 (BTN_WEST/BTN_Y).
     vpos["south"]          = "b0"
     vpos["east"]           = "b1"
-    vpos["north"]          = "b2"
-    vpos["west"]           = "b3"
+    vpos["west"]           = "b2"
+    vpos["north"]          = "b3"
     vpos["left_shoulder"]  = "b4"
     vpos["right_shoulder"] = "b5"
     vpos["left_trigger"]   = "a2"
@@ -32,25 +33,6 @@ BEGIN {
     vpos["dpad_down"]      = "h0.4"
     vpos["dpad_left"]      = "h0.8"
     vpos["dpad_right"]     = "h0.2"
-
-    # Legacy R36S hardware evdev button numbering (fallback for pre-inputd OS):
-    pos["south"]          = "b0"
-    pos["east"]           = "b1"
-    pos["north"]          = "b2"
-    pos["west"]           = "b3"
-    pos["left_shoulder"]  = "b4"
-    pos["right_shoulder"] = "b5"
-    pos["left_trigger"]   = "b6"
-    pos["right_trigger"]  = "b7"
-    pos["back"]           = "b8"
-    pos["start"]          = "b9"
-    pos["guide"]          = "b10"
-    pos["left_stick"]     = "b11"
-    pos["right_stick"]    = "b12"
-    pos["dpad_up"]        = "b13"
-    pos["dpad_down"]      = "b14"
-    pos["dpad_left"]      = "b15"
-    pos["dpad_right"]     = "b16"
 
     # SuperTux GameControllerManager binds SDL:
     #   a=JUMP/MENU_SELECT, b=MENU_BACK, x=ACTION (Gizlet Y),
@@ -80,7 +62,6 @@ BEGIN {
 }
 END {
     vbody = ""
-    rbody = ""
     for (i = 1; i <= n; i++) {
         key = giz[i]
         raw = has[key] ? cfg[key] : def[i]
@@ -95,18 +76,10 @@ END {
                     vbody = vbody ventry ","
                 }
             }
-            if (p in pos) {
-                entry = sdl[i] ":" pos[p]
-                if (!(entry in emitted)) {
-                    emitted[entry] = 1
-                    rbody = rbody entry ","
-                }
-            }
         }
     }
     print "030081b85e0400008e02000010010000,Microsoft X-Box 360 pad," vbody "leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
     print "030000005e0400008e02000010010000,Microsoft X-Box 360 pad," vbody "leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,"
-    print "19000000010000008811000088010000,r36s_Gamepad," rbody "leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
 }
 '
         ;;
